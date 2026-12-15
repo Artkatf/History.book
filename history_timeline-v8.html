@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Школьная хронология: Евразия, Азия, Африка и Европа (6–11 классы)</title>
+<style>
+  :root {
+    --bg: #030305;
+    --panel: rgba(13, 14, 20, 0.72);
+    --panel-strong: rgba(18, 20, 29, 0.88);
+    --text: #f8f9fd;
+    --muted: #8f94aa;
+    --accent: #e62e2e;
+    --glow: rgba(230, 46, 46, 0.3);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-hi: rgba(255, 255, 255, 0.18);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  #fx-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .spotlight {
+    position: fixed;
+    width: 650px;
+    height: 650px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--glow) 0%, transparent 65%);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.65;
+    transition: background 0.5s ease;
+  }
+  .scroll-bar {
+    position: fixed;
+    top: 0; left: 0; height: 3px; width: 0%;
+    background: linear-gradient(90deg, var(--accent), #fff);
+    box-shadow: 0 0 16px var(--accent);
+    z-index: 100;
+  }
+  header {
+    position: relative;
+    z-index: 2;
+    padding: 3.5rem 1.25rem 2.6rem;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(255,255,255,0.03) 0%, transparent 100%);
+  }
+  header::after {
+    content: "";
+    position: absolute;
+    left: 50%; bottom: -1px; transform: translateX(-50%);
+    width: min(680px, 88%); height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    box-shadow: 0 0 30px var(--accent);
+  }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 0.55rem;
+    font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.16em;
+    color: var(--accent);
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border-hi);
+    padding: 0.36rem 1rem; border-radius: 999px; margin-bottom: 1rem;
+    box-shadow: 0 0 24px var(--glow);
+  }
+  .kicker i {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.4);opacity:0.5} }
+  header h1 {
+    font-size: clamp(1.85rem, 4.4vw, 3rem);
+    font-weight: 900; letter-spacing: -0.03em; line-height: 1.12;
+    margin-bottom: 0.65rem;
+  }
+  header h1 span {
+    background: linear-gradient(135deg, var(--accent) 10%, #ffffff 135%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 24px var(--glow));
+  }
+  header p { color: var(--muted); font-size: 0.98rem; max-width: 680px; margin: 0 auto; }
+
+  .wrap { position: relative; z-index: 2; max-width: 1160px; margin: 0 auto; padding: 1.9rem 1.25rem 5rem; }
+
+  .regions-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  @media (max-width: 920px) { .regions-grid { grid-template-columns: 1fr; } }
+
+  .region-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 1px solid var(--border-hi);
+    border-radius: 20px;
+    padding: 1.1rem 1.2rem 1.25rem;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 18px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+  .lbl {
+    font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.14em;
+    color: var(--muted); font-weight: 800; margin-bottom: 0.8rem;
+    display: flex; align-items: center; gap: 0.6rem;
+  }
+  .lbl::before {
+    content: ""; width: 7px; height: 7px; border-radius: 2px;
+    background: var(--accent); box-shadow: 0 0 12px var(--accent); transform: rotate(45deg);
+  }
+  .lbl::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border-hi), transparent); }
+
+  .grid { display: flex; flex-wrap: wrap; gap: 0.48rem; }
+  .c-btn {
+    background: rgba(9, 10, 15, 0.9);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 0.48rem 0.92rem;
+    border-radius: 12px;
+    cursor: pointer; font-size: 0.84rem; font-weight: 650;
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    transition: all 0.2s cubic-bezier(.2,.8,.2,1);
+  }
+  .c-btn:hover { background: rgba(28,30,42,0.95); border-color: var(--accent); transform: translateY(-2px); }
+  .c-btn.active {
+    background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 68%, #000));
+    color: #060608; border-color: rgba(255,255,255,0.5);
+    box-shadow: 0 8px 28px var(--glow), inset 0 1px 0 rgba(255,255,255,0.55);
+    transform: translateY(-1px);
+  }
+  .c-btn.active.lt { color: #fff; }
+  .c-btn.active .dot { background: currentColor !important; box-shadow: none; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
+
+  .banner {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, var(--panel-strong) 0%, rgba(8, 9, 14, 0.97) 100%);
+    backdrop-filter: blur(22px);
+    border: 1px solid var(--border-hi);
+    border-left: 6px solid var(--accent);
+    border-radius: 22px;
+    padding: 2rem 2.2rem;
+    margin: 1.8rem 0;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.2rem;
+    box-shadow: 0 24px 55px rgba(0,0,0,0.65), 0 0 55px -12px var(--glow);
+  }
+  .banner::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle at 0% 50%, var(--glow), transparent 60%);
+    pointer-events: none;
+  }
+  .ring {
+    position: absolute; right: -50px; top: -65px; width: 240px; height: 240px;
+    border-radius: 50%; border: 1px dashed var(--accent); opacity: 0.28;
+    animation: spin 36s linear infinite; pointer-events: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .banner > div { position: relative; z-index: 1; }
+  .banner h2 { font-size: clamp(1.65rem, 3.2vw, 2.2rem); font-weight: 900; letter-spacing: -0.02em; margin-bottom: 0.25rem; }
+  .banner p { color: var(--muted); font-size: 0.96rem; }
+  .stats { display: flex; gap: 0.65rem; flex-wrap: wrap; position: relative; z-index: 1; }
+  .badge {
+    background: rgba(7, 8, 12, 0.78);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 0.55rem 1.2rem; border-radius: 999px;
+    font-weight: 800; font-size: 0.84rem;
+    box-shadow: 0 0 24px var(--glow), inset 0 0 12px var(--glow);
+  }
+
+  .toolbar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 1px solid var(--border-hi);
+    border-radius: 20px;
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 2.4rem;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 14px 36px rgba(0,0,0,0.42);
+  }
+  .filters { display: flex; flex-wrap: wrap; gap: 0.48rem; margin-bottom: 0.95rem; align-items: center; }
+  .f-lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.11em; color: var(--muted); font-weight: 800; margin-right: 0.4rem; }
+  .f-btn {
+    background: rgba(255,255,255,0.03); color: var(--muted);
+    border: 1px solid var(--border); padding: 0.46rem 0.92rem; border-radius: 10px;
+    cursor: pointer; font-size: 0.82rem; font-weight: 650; transition: all 0.2s ease;
+  }
+  .f-btn:hover { border-color: var(--accent); color: var(--text); background: rgba(255,255,255,0.07); }
+  .f-btn.active { border-color: var(--accent); color: var(--accent); background: var(--glow); box-shadow: 0 0 16px var(--glow); }
+  .controls { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+  .search-wrap { flex: 1; min-width: 220px; position: relative; }
+  .search-wrap::before { content: "⌕"; position: absolute; left: 0.95rem; top: 50%; transform: translateY(-52%); color: var(--muted); font-size: 1.15rem; pointer-events: none; }
+  .search {
+    width: 100%; background: rgba(6, 7, 11, 0.88);
+    border: 1px solid var(--border-hi); color: var(--text);
+    padding: 0.68rem 1rem 0.68rem 2.35rem; border-radius: 12px; font-size: 0.92rem; outline: none;
+  }
+  .search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--glow); }
+
+  /* Центральная шахматная шкала времени */
+  .tl { position: relative; padding: 0.5rem 0; }
+  .tl::before {
+    content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, var(--accent), var(--border-hi) 50%, transparent);
+    box-shadow: 0 0 16px var(--glow);
+  }
+  .row {
+    display: flex;
+    justify-content: flex-start;
+    width: 50%;
+    padding-right: 2.3rem;
+    position: relative;
+    margin-bottom: 1.25rem;
+  }
+  .row:nth-child(even) {
+    margin-left: 50%;
+    padding-right: 0;
+    padding-left: 2.3rem;
+  }
+  .row::before {
+    content: ""; position: absolute; top: 1.45rem; right: -8px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--bg); border: 3px solid var(--accent);
+    box-shadow: 0 0 16px var(--accent); z-index: 2;
+    transition: transform 0.25s ease, background 0.25s ease;
+  }
+  .row:nth-child(even)::before { right: auto; left: -8px; }
+  .row:hover::before, .row.open::before { background: var(--accent); transform: scale(1.25); }
+
+  @keyframes popIn { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  .card {
+    width: 100%;
+    background: var(--panel);
+    backdrop-filter: blur(18px);
+    border: 1px solid var(--border);
+    border-top: 1px solid var(--border-hi);
+    border-radius: 18px;
+    cursor: pointer;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.42);
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    animation: popIn 0.35s ease both;
+    transform-style: preserve-3d;
+  }
+  .card:hover {
+    border-color: var(--accent);
+    box-shadow: 0 16px 38px rgba(0,0,0,0.55), 0 0 26px -8px var(--glow);
+  }
+  .row.open .card { border-color: var(--accent); background: var(--panel-strong); }
+
+  .c-head { padding: 1.1rem 1.3rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 0.8rem; }
+  .c-meta { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; margin-bottom: 0.45rem; }
+  .yr {
+    font-weight: 900; color: var(--accent); font-size: 0.88rem;
+    padding: 0.22rem 0.72rem; border-radius: 8px;
+    background: linear-gradient(135deg, var(--glow), rgba(255,255,255,0.03));
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .gr {
+    font-size: 0.7rem; font-weight: 750; padding: 0.2rem 0.6rem; border-radius: 999px;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border-hi); color: var(--muted);
+  }
+  .ttl { font-weight: 750; font-size: 1.04rem; color: var(--text); }
+  .chev {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 0.7rem; flex-shrink: 0; margin-top: 0.1rem;
+    transition: transform 0.25s ease, color 0.2s ease, background 0.2s ease;
+  }
+  .row.open .chev { transform: rotate(180deg); color: var(--accent); border-color: var(--accent); background: var(--glow); }
+  .c-body {
+    display: none; padding: 0.9rem 1.3rem 1.25rem;
+    color: #d6d9e6; font-size: 0.93rem; line-height: 1.65;
+    border-top: 1px solid var(--border);
+    background: rgba(0,0,0,0.22);
+    border-radius: 0 0 18px 18px;
+  }
+  .row.open .c-body { display: block; animation: popIn 0.22s ease; }
+  .empty { text-align: center; padding: 2.5rem; color: var(--muted); background: var(--panel); border: 1px dashed var(--border-hi); border-radius: 18px; }
+
+  @media (max-width: 780px) {
+    .tl::before { left: 12px; transform: none; }
+    .row, .row:nth-child(even) { width: 100%; margin-left: 0; padding-left: 2.5rem; padding-right: 0; }
+    .row::before, .row:nth-child(even)::before { left: 4px; right: auto; }
+  }
+</style>
+</head>
+<body>
+<canvas id="fx-canvas"></canvas>
+<div class="spotlight" id="spot"></div>
+<div class="scroll-bar" id="scroll-bar"></div>
+
+<header>
+  <div class="kicker"><i></i> Интерактивный атлас истории • 6–11 классы</div>
+  <h1>Хронология <span>Евразии, Азии, Африки и Европы</span></h1>
+  <p>Школьный курс истории (6–11 классы): от Средневековья и основания государств до XXI века</p>
+</header>
+
+<div class="wrap">
+  <div class="regions-grid">
+    <div class="region-box"><div class="lbl">Евразия и Азия</div><div class="grid" id="reg-asia"></div></div>
+    <div class="region-box"><div class="lbl">Африка</div><div class="grid" id="reg-africa"></div></div>
+    <div class="region-box"><div class="lbl">Европа</div><div class="grid" id="reg-europe"></div></div>
+  </div>
+
+  <div class="banner">
+    <div class="ring"></div>
+    <div>
+      <h2 id="c-name">Россия</h2>
+      <p id="c-sub"></p>
+    </div>
+    <div class="stats">
+      <div class="badge" id="c-count"></div>
+      <div class="badge" id="c-base"></div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="filters" id="grade-filters">
+      <span class="f-lbl">Класс:</span>
+      <button class="f-btn active" data-g="all">Все (6–11)</button>
+      <button class="f-btn" data-g="6">6 кл. (VI–XV вв.)</button>
+      <button class="f-btn" data-g="7">7 кл. (XVI–XVII вв.)</button>
+      <button class="f-btn" data-g="8">8 кл. (XVIII в.)</button>
+      <button class="f-btn" data-g="9">9 кл. (XIX в.)</button>
+      <button class="f-btn" data-g="10">10 кл. (1914–1945)</button>
+      <button class="f-btn" data-g="11">11 кл. (1945–XXI в.)</button>
+    </div>
+    <div class="controls">
+      <div class="search-wrap"><input type="text" class="search" id="search" placeholder="Поиск по году или событию..."></div>
+      <button class="f-btn" id="toggle-all">Раскрыть все</button>
+    </div>
+  </div>
+
+  <div class="tl" id="tl"></div>
+</div>
+
+<script>
+const DB = {
+  russia: { r:"asia", n:"Россия", s:"От образования Древнерусского государства до Российской Федерации", b:"862 г.", a:"#e62e2e", g:"rgba(230,46,46,0.3)", lt:true, e:[
+    [6,"862 г.","Призвание варягов","Начало правления Рюрика в Новгороде — основание Древнерусского государства."],
+    [6,"988 г.","Крещение Руси","Князь Владимир Святославич принял христианство по византийскому образцу."],
+    [6,"1147 г.","Первое упоминание Москвы","Летописное упоминание о встрече князя Юрия Долгорукого в Москве."],
+    [6,"1380 г.","Куликовская битва","Победа объединённого русского войска Дмитрия Донского над армией Мамая."],
+    [6,"1480 г.","Стояние на реке Угре","Окончательное освобождение Руси от ордынской зависимости при Иване III."],
+    [7,"1547 г.","Венчание Ивана IV на царство","Иван Грозный первым из русских правителей принял царский титул."],
+    [7,"1613 г.","Окончание Смуты","Избрание Михаила Романова на царство Земским собором."],
+    [7,"1649 г.","Соборное уложение","Принятие свода законов при Алексее Михайловиче и окончательное закрепощение крестьян."],
+    [8,"1703 г.","Основание Санкт-Петербурга","Пётр I заложил город в устье Невы, открыв России выход к Балтийскому морю."],
+    [8,"1721 г.","Провозглашение Российской империи","Пётр I принял титул императора после победы в Северной войне."],
+    [9,"1812 г.","Отечественная война","Изгнание армии Наполеона из России и Бородинское сражение."],
+    [9,"1861 г.","Отмена крепостного права","Манифест императора Александра II об освобождении крестьян."],
+    [10,"1917 г.","Революции 1917 года","Февральская революция, отречение Николая II и Октябрьский переворот большевиков."],
+    [10,"1941–1945 гг.","Великая Отечественная война","Победа СССР над нацистской Германией в самой кровопролитной войне в истории."],
+    [11,"1961 г.","Первый полёт человека в космос","12 апреля Юрий Гагарин на корабле «Восток-1» впервые облетел Землю."],
+    [11,"1991 г.","Распад СССР и образование РФ","Прекращение существования Советского Союза и становление современной России."]
+  ]},
+  china: { r:"asia", n:"Китай", s:"От средневековых династий Тан и Мин до Китайской Народной Республики", b:"221 г. до н.э. / 1949 г.", a:"#e62e2e", g:"rgba(230,46,46,0.3)", lt:true, e:[
+    [6,"618–907 гг.","Династия Тан","Золотой век китайской поэзии, книгопечатания и торговли по Великому шёлковому пути."],
+    [6,"960–1279 гг.","Династия Сун","Изобретение пороха, компаса и первых в мире бумажных денег."],
+    [6,"1368 г.","Основание династии Мин","Изгнание монголов и строительство Запретного города в Пекине."],
+    [7,"1644 г.","Установление династии Цин","Маньчжурское завоевание Китая и начало правления последней императорской династии."],
+    [8,"1757 г.","Политика самоизоляции","Император Цяньлун ограничил внешнюю торговлю с европейцами одним портом Гуанчжоу."],
+    [9,"1840–1842 гг.","Первая опиумная война","Поражение от Великобритании и начало полуколониальной зависимости Китая."],
+    [9,"1850–1864 гг.","Восстание тайпинов","Крупнейшая крестьянская война в истории Китая против маньчжурской династии Цин."],
+    [9,"1899–1901 гг.","Восстание ихэтуаней","Антииностранное «боксёрское» восстание и его подавление альянсом восьми держав."],
+    [10,"1911–1912 гг.","Синьхайская революция","Свержение монархии под руководством Сунь Ятсена и провозглашение республики."],
+    [10,"1937–1945 гг.","Японо-китайская война","Героическое сопротивление японской агрессии в рамках Второй мировой войны."],
+    [11,"1949 г.","Образование КНР","1 октября Мао Цзэдун провозгласил Китайскую Народную Республику."],
+    [11,"1978 г.","Реформы Дэн Сяопина","Переход к политике реформ и открытости, положивший начало экономическому чуду."]
+  ]},
+  japan: { r:"asia", n:"Япония", s:"От эпохи самураев и сёгуната до современной Японии", b:"660 г. до н.э.", a:"#ff4d6d", g:"rgba(255,77,109,0.3)", lt:true, e:[
+    [6,"645 г.","Реформы Тайка","Укрепление центральной императорской власти по образцу китайской династии Тан."],
+    [6,"794–1185 гг.","Эпоха Хэйан","Расцвет классической японской литературы, придворной культуры и каллиграфии."],
+    [6,"1192 г.","Установление сёгуната Камакура","Переход реальной власти к военному сословию самураев во главе с сёгуном."],
+    [7,"1603 г.","Сёгунат Токугава и изоляция (сакоку)","Объединение страны, перенос столицы в Эдо (Токио) и закрытие страны от иностранцев."],
+    [8,"XVIII в.","Расцвет городской культуры Эдо","Развитие театра кабуки, гравюры укиё-э и богатого купеческого сословия."],
+    [9,"1853–1854 гг.","«Чёрные корабли» коммодора Перри","Вынужденное открытие японских портов для США и европейских держав."],
+    [9,"1868 г.","Реставрация Мэйдзи","Возвращение власти императору и стремительная модернизация по западному образцу."],
+    [10,"1904–1905 гг.","Русско-японская война","Победа Японии и превращение её в ведущую военную державу Восточной Азии."],
+    [10,"1937–1945 гг.","Вторая мировая война","Экспансия в Тихоокеанском регионе и капитуляция Японии 2 сентября 1945 года."],
+    [11,"1955–1973 гг.","Японское экономическое чудо","Бурный технологический рост и превращение во вторую экономику мира."]
+  ]},
+  turkey: { r:"asia", n:"Турция", s:"От основания Османской империи до Турецкой Республики", b:"1299 г. / 1923 г.", a:"#e62e2e", g:"rgba(230,46,46,0.3)", lt:true, e:[
+    [6,"1299 г.","Основание Османского государства","Осман I положил начало будущей Османской империи в Малой Азии."],
+    [6,"1389 г.","Битва на Косовом поле","Решающая победа османов на Балканах и подчинение Сербии."],
+    [6,"1453 г.","Взятие Константинополя","Султан Мехмед II захватил столицу Византии и сделал город столицей империи (Стамбул)."],
+    [7,"1520–1566 гг.","Правление Сулеймана Великолепного","Наивысший расцвет, расцвет архитектуры и максимальное расширение границ империи."],
+    [7,"1571 и 1683 гг.","Битва при Лепанто и осада Вены","Остановка османской экспансии на Средиземном море и в Центральной Европе."],
+    [8,"1774 г.","Кючук-Кайнарджийский мир","Поражение от Российской империи и потеря контроля над Крымским ханством."],
+    [9,"1839–1876 гг.","Эпоха реформ Танзимат","Попытки модернизации армии, права и управления Османской империи."],
+    [9,"1877–1878 гг.","Русско-турецкая война","Потеря большей части владений на Балканах по итогам Сан-Стефанского мира и Берлинского конгресса."],
+    [10,"1914–1918 гг.","Первая мировая война","Участие на стороне Четверного союза и распад Османской империи."],
+    [10,"1923 г.","Провозглашение Турецкой Республики","Мустафа Кемаль Ататюрк ликвидировал султанат и провёл светские реформы."],
+    [11,"1952 г.","Вступление Турции в НАТО","Интеграция страны в западные военно-политические структуры в годы холодной войны."]
+  ]},
+  egypt: { r:"africa", n:"Египет", s:"От средневекового султаната мамлюков до Арабской Республики Египет", b:"1922 г.", a:"#f5c518", g:"rgba(245,197,24,0.3)", lt:false, e:[
+    [6,"969 г.","Основание Каира","Династия Фатимидов основала Каир и превратила его в центр науки и торговли."],
+    [6,"1171 г.","Правление Салах ад-Дина","Основание династии Айюбидов и защита Ближнего Востока от крестоносцев."],
+    [6,"1250–1517 гг.","Мамлюкский султанат","Победа мамлюков над монголами при Айн-Джалуте и расцвет торговли."],
+    [7,"1517 г.","Вхождение в состав Османской империи","Султан Селим I присоединил Египет к османским владениям."],
+    [8,"1798 г.","Египетский поход Наполеона","Высадка французских войск и начало европейского интереса к Древнему Египту."],
+    [9,"1805–1848 гг.","Реформы Мухаммеда Али","Модернизация армии, промышленности и создание фактически независимого Египта."],
+    [9,"1869 г.","Открытие Суэцкого канала","Соединение Средиземного и Красного морей превратило Египет в ключевой узел торговли."],
+    [9,"1882 г.","Британская оккупация","Установление контроля Великобритании над Египтом и Суэцким каналом."],
+    [10,"1922 г.","Провозглашение Королевства Египет","Формальная независимость от Британии при сохранении британских войск у канала."],
+    [11,"1952–1956 гг.","Июльская революция и Суэцкий кризис","Свержение монархии Гамалем Абделем Насером и национализация Суэцкого канала."]
+  ]},
+  southafrica: { r:"africa", n:"ЮАР", s:"От Капской колонии и англо-бурских войн до победы над апартеидом", b:"1910 г.", a:"#10b981", g:"rgba(16,185,129,0.3)", lt:false, e:[
+    [6,"XI–XV вв.","Государство Мапунгубве","Развитие ранних торговых поселений, скотоводства и металлургии народов банту."],
+    [7,"1652 г.","Основание Кейптауна","Голландская Ост-Индская компания основала первую европейскую колонию на мысе Доброй Надежды."],
+    [8,"1795 г.","Британский захват Капской колонии","Начало соперничества между британцами и потомками голландских поселенцев (бурами)."],
+    [9,"1835–1840 гг.","Великий трек","Массовое переселение буров вглубь материка и основание республик Трансвааль и Оранжевая."],
+    [9,"1867–1886 гг.","Алмазная и золотая лихорадка","Открытие крупнейших месторождений алмазов в Кимберли и золота в Витватерсранде."],
+    [9,"1899–1902 гг.","Англо-бурская война","Война Британской империи против бурских республик за контроль над ресурсами."],
+    [10,"1910 г.","Образование Южно-Африканского Союза","Объединение британских и бурских колоний в единый доминион."],
+    [11,"1948 г.","Установление режима апартеида","Законодательное закрепление системы расовой сегрегации и дискриминации."],
+    [11,"1990–1994 гг.","Отмена апартеида и избрание Нельсона Манделы","Освобождение Нельсона Манделы и проведение первых всеобщих демократических выборов."]
+  ]},
+  england: { r:"europe", n:"Англия (Великобритания)", s:"От средневекового королевства до Британской империи", b:"927 г.", a:"#2b7fff", g:"rgba(43,127,255,0.3)", lt:true, e:[
+    [6,"927 г.","Образование Королевства Англия","Король Этельстан объединил англосаксонские королевства в единое государство."],
+    [6,"1066 г.","Нормандское завоевание","Победа Вильгельма Завоевателя в битве при Гастингсе и смена династии."],
+    [6,"1215 г.","Великая хартия вольностей","Ограничение королевской власти и зарождение английского парламентаризма."],
+    [6,"1337–1453 гг.","Столетняя война","Длительный конфликт с Францией за континентальные владения."],
+    [7,"1534 г.","Английская Реформация","Король Генрих VIII провозгласил независимую Англиканскую церковь."],
+    [7,"1640–1649 гг.","Английская революция","Гражданская война парламента с королём Карлом I и установление республики Оливера Кромвеля."],
+    [7,"1688–1689 гг.","Славная революция и Билль о правах","Окончательное утверждение конституционной монархии и верховенства парламента."],
+    [8,"1707 и 1760-е гг.","Образование Великобритании и Промышленная революция","Уния Англии с Шотландией и переход от ручного труда к машинному производству."],
+    [9,"1837–1901 гг.","Викторианская эпоха","Пик могущества Британской империи и статус «мастерской мира»."],
+    [10,"1940 г.","Битва за Британию","Героическое отражение воздушного вторжения нацистской Германии во Второй мировой войне."],
+    [11,"1947 г.","Начало распада Британской империи","Предоставление независимости Индии и запуск процесса деколонизации."]
+  ]},
+  france: { r:"europe", n:"Франция", s:"От Верденского договора до Пятой республики", b:"843 г.", a:"#2b7fff", g:"rgba(43,127,255,0.3)", lt:true, e:[
+    [6,"843 г.","Верденский договор","Раздел империи Карла Великого и возникновение Западно-Франкского королевства."],
+    [6,"1302 г.","Созыв Генеральных штатов","Возникновение сословно-представительной монархии при Филиппе IV Красивом."],
+    [6,"1429 г.","Подвиг Жанны д'Арк","Освобождение Орлеана и перелом в Столетней войне в пользу Франции."],
+    [7,"1598 г.","Нантский эдикт","Король Генрих IV завершил религиозные войны, даровав веротерпимость гугенотам."],
+    [7,"1643–1715 гг.","Правление Людовика XIV","Расцвет французского абсолютизма («Король-солнце») и строительство Версаля."],
+    [8,"1789 г.","Великая французская революция","Взятие Бастилии 14 июля, падение абсолютизма и Декларация прав человека и гражданина."],
+    [9,"1804 г.","Первая империя Наполеона","Коронация Наполеона Бонапарта императором и принятие Гражданского кодекса."],
+    [9,"1871 г.","Парижская коммуна и Третья республика","Поражение во франко-прусской войне и окончательное утверждение республиканского строя."],
+    [10,"1914–1918 гг.","Первая мировая война","Оборона Вердена и победа Франции в составе Антанты."],
+    [10,"1940–1944 гг.","Движение Сопротивления и освобождение","Борьба Шарля де Голля против немецкой оккупации и освобождение Парижа."],
+    [11,"1958 г.","Основание Пятой республики","Принятие новой конституции с сильной президентской властью при Шарле де Голле."]
+  ]},
+  spain: { r:"europe", n:"Испания", s:"От объединения Кастилии и Арагона до современной Испании", b:"1479 г.", a:"#ff8c1a", g:"rgba(255,140,26,0.3)", lt:false, e:[
+    [6,"711–1492 гг.","Реконкиста","Многовековое отвоевание Пиренейского полуострова христианскими королевствами у мавров."],
+    [6,"1479 г.","Объединение Испании","Династический союз Изабеллы Кастильской и Фердинанда Арагонского."],
+    [6,"1492 г.","Открытие Америки и падение Гранады","Экспедиция Христофора Колумба и завершение Реконкисты."],
+    [7,"1519–1522 гг.","Первое кругосветное плавание","Экспедиция Фернана Магеллана и Хуана Себастьяна Элькано доказала шарообразность Земли."],
+    [7,"1588 г.","Гибель «Непобедимой армады»","Поражение испанского флота от Англии и начало заката морского господства Испании."],
+    [8,"1701–1714 гг.","Война за испанское наследство","Утверждение династии Бурбонов на испанском престоле."],
+    [9,"1808–1814 гг.","Война за независимость против Наполеона","Народная герилья и принятие либеральной Кадисской конституции 1812 года."],
+    [9,"1810–1826 гг.","Потеря колоний в Латинской Америке","Война за независимость испанских колоний под руководством Симона Боливара."],
+    [10,"1936–1939 гг.","Гражданская война в Испании","Победа националистов и установление авторитарной диктатуры Франсиско Франко."],
+    [11,"1975–1978 гг.","Переход к демократии","Восстановление парламентской монархии при короле Хуане Карлосе I после смерти Франко."]
+  ]},
+  poland: { r:"europe", n:"Польша", s:"От крещения Мешко I и Речи Посполитой до Третьей Республики", b:"966 г.", a:"#f2f2f7", g:"rgba(242,242,247,0.26)", lt:false, e:[
+    [6,"966 г.","Крещение Польши","Князь Мешко I принял христианство — дата основания Польского государства."],
+    [6,"1385 г.","Кревская уния","Династический союз Польши и Великого княжества Литовского."],
+    [6,"1410 г.","Грюнвальдская битва","Разгром Тевтонского ордена объединёнными польско-литовско-русскими силами."],
+    [7,"1569 г.","Люблинская уния","Объединение Польши и Литвы в единое федеративное государство — Речь Посполитую."],
+    [7,"1683 г.","Венская битва","Польский король Ян III Собеский спас Вену от армии Османской империи."],
+    [8,"1772, 1793, 1795 гг.","Три раздела Речи Посполитой","Раздел территории между Россией, Пруссией и Австрией и утрата государственности."],
+    [8,"1791 г.","Конституция 3 мая","Принятие первой в Европе и второй в мире писаной конституции."],
+    [9,"1830 и 1863 гг.","Польские восстания","Крупные национально-освободительные восстания за восстановление независимости."],
+    [10,"1918 г.","Возрождение независимости","11 ноября после Первой мировой войны восстановлена Вторая Польская Республика."],
+    [10,"1939–1945 гг.","Вторая мировая война","Нападение Германии 1 сентября 1939 г., оккупация и освобождение от нацизма."],
+    [11,"1980–1989 гг.","Движение «Солидарность»","Массовое рабочее движение во главе с Лехом Валенсой и переход к демократии."]
+  ]},
+  germany: { r:"europe", n:"Германия", s:"От Священной Римской империи и объединения 1871 г. до ФРГ", b:"1871 г.", a:"#f5c518", g:"rgba(245,197,24,0.3)", lt:false, e:[
+    [6,"962 г.","Образование Священной Римской империи","Коронация Оттона I в Риме положила начало конфедерации немецких земель."],
+    [6,"1356 г.","Золотая булла Карла IV","Закрепление порядка избрания императора и политической раздробленности Германии."],
+    [7,"1517 г.","Начало Реформации","Выступление Мартина Лютера с «95 тезисами» в Виттенберге."],
+    [7,"1618–1648 гг.","Тридцатилетняя война и Вестфальский мир","Разрушительная общеевропейская война, закрепившая раздробленность немецких княжеств."],
+    [8,"1740–1786 гг.","Правление Фридриха II Великого","Усиление Пруссии и превращение её в одну из великих европейских держав."],
+    [9,"1815 г.","Создание Германского союза","Объединение 39 немецких государств по решению Венского конгресса."],
+    [9,"1871 г.","Объединение Германии","Канцлер Отто фон Бисмарк объединил немецкие земли в единую Германскую империю."],
+    [10,"1918–1919 гг.","Ноябрьская революция и Веймарская республика","Свержение монархии после Первой мировой войны и установление республики."],
+    [10,"1933–1945 гг.","Третий рейх и Вторая мировая война","Диктатура Адольфа Гитлера, развязывание мировой войны и разгром Германии в 1945 году."],
+    [11,"1949 г.","Раскол Германии на ФРГ и ГДР","Образование двух немецких государств в условиях холодной войны."],
+    [11,"1989–1990 гг.","Падение Берлинской стены и воссоединение","Мирное объединение ФРГ и ГДР в единое государство 3 октября 1990 года."]
+  ]},
+  italy: { r:"europe", n:"Италия", s:"От эпохи Возрождения и Рисорджименто до Итальянской Республики", b:"1861 г.", a:"#10b981", g:"rgba(16,185,129,0.3)", lt:false, e:[
+    [6,"XI–XIII вв.","Расцвет итальянских городов-республик","Могущество морских республик Венеции, Генуи, Пизы и банковской Флоренции."],
+    [6,"XIV–XV вв.","Раннее Возрождение (Ренессанс)","Появление гуманизма (Данте, Петрарка, Боккаччо) и революция в живописи и архитектуре."],
+    [7,"XVI в.","Высокое Возрождение и научная революция","Творчество Леонардо да Винчи, Микеланджело, Рафаэля и астрономические открытия Галилео Галилея."],
+    [7,"XVII в.","Эпоха барокко","Расцвет итальянской музыки (создание оперы, скрипки Страдивари) и архитектуры Бернини."],
+    [8,"1796–1797 гг.","Итальянский поход Наполеона","Ликвидация Венецианской республики и рост идей национального единства."],
+    [9,"1861 г.","Объединение Италии (Рисорджименто)","Борьба Джузеппе Гарибальди и Камилло Кавура, провозглашение Королевства Италия."],
+    [9,"1870 г.","Присоединение Рима","Завершение объединения страны и перенос столицы Итальянского королевства в Рим."],
+    [10,"1922–1943 гг.","Фашистский режим Бенито Муссолини","Поход на Рим, установление диктатуры и участие во Второй мировой войне на стороне Германии."],
+    [11,"1946 г.","Провозглашение Итальянской Республики","Отмена монархии по итогам общенационального референдума 2 июня."],
+    [11,"1957 г.","Сооснование Европейского союза","Подписание Римского договора об учреждении Европейского экономического сообщества."]
+  ]}
+};
+
+let cur = "russia", grade = "all", openAll = false, accentHex = "#e62e2e";
+const els = { asia: document.getElementById("reg-asia"), africa: document.getElementById("reg-africa"), europe: document.getElementById("reg-europe"), tl: document.getElementById("tl"), search: document.getElementById("search"), toggle: document.getElementById("toggle-all") };
+
+Object.entries(DB).forEach(([k, c]) => {
+  const b = document.createElement("button");
+  b.className = "c-btn"; b.dataset.k = k;
+  b.innerHTML = `<span class="dot" style="background:${c.a};color:${c.a}"></span>${c.n}`;
+  b.onclick = () => setCountry(k);
+  els[c.r].appendChild(b);
+});
+
+document.querySelectorAll("#grade-filters .f-btn").forEach(b => {
+  b.onclick = () => {
+    grade = b.dataset.g;
+    document.querySelectorAll("#grade-filters .f-btn").forEach(x => x.classList.toggle("active", x === b));
+    render();
+  };
+});
+
+function setCountry(k) {
+  cur = k; openAll = false; els.toggle.textContent = "Раскрыть все";
+  const c = DB[k]; accentHex = c.a;
+  document.documentElement.style.setProperty("--accent", c.a);
+  document.documentElement.style.setProperty("--glow", c.g);
+  document.querySelectorAll(".c-btn").forEach(b => {
+    const act = b.dataset.k === k;
+    b.classList.toggle("active", act);
+    b.classList.toggle("lt", act && c.lt);
+  });
+  document.getElementById("c-name").textContent = c.n;
+  document.getElementById("c-sub").textContent = c.s;
+  document.getElementById("c-base").textContent = "Основание: " + c.b;
+  render();
+}
+
+function render() {
+  const q = els.search.value.trim().toLowerCase();
+  const list = DB[cur].e.filter(([gr, yr, ttl, desc]) =>
+    (grade === "all" || String(gr) === grade) &&
+    (!q || yr.toLowerCase().includes(q) || ttl.toLowerCase().includes(q) || desc.toLowerCase().includes(q))
+  );
+  document.getElementById("c-count").textContent = "Событий: " + list.length;
+  els.tl.innerHTML = list.length ? "" : `<div class="empty">Нет дат для выбранного фильтра</div>`;
+  list.forEach(([gr, yr, ttl, desc], idx) => {
+    const row = document.createElement("div");
+    row.className = "row" + (openAll ? " open" : "");
+    row.innerHTML = `<div class="card" style="animation-delay:${Math.min(idx*0.035,0.35)}s"><div class="c-head"><div><div class="c-meta"><span class="yr">${yr}</span><span class="gr">${gr} кл.</span></div><div class="ttl">${ttl}</div></div><span class="chev">▼</span></div><div class="c-body">${desc}</div></div>`;
+    const card = row.querySelector(".card");
+    row.onclick = () => row.classList.toggle("open");
+    card.onmousemove = e => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = `perspective(700px) rotateX(${(-y*5).toFixed(2)}deg) rotateY(${(x*6).toFixed(2)}deg) translateY(-2px)`;
+    };
+    card.onmouseleave = () => { card.style.transform = ""; };
+    els.tl.appendChild(row);
+  });
+}
+
+els.search.oninput = render;
+els.toggle.onclick = () => {
+  openAll = !openAll;
+  els.toggle.textContent = openAll ? "Свернуть все" : "Раскрыть все";
+  document.querySelectorAll(".row").forEach(r => r.classList.toggle("open", openAll));
+};
+
+window.addEventListener("mousemove", e => {
+  const s = document.getElementById("spot");
+  s.style.left = e.clientX + "px";
+  s.style.top = e.clientY + "px";
+});
+window.addEventListener("scroll", () => {
+  const h = document.documentElement;
+  const max = h.scrollHeight - h.clientHeight;
+  document.getElementById("scroll-bar").style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + "%";
+});
+
+// Анимированные частицы на фоне
+const cv = document.getElementById("fx-canvas"), ctx = cv.getContext("2d");
+let W, H, pts = [];
+function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
+window.addEventListener("resize", resize); resize();
+for (let i = 0; i < 42; i++) pts.push({ x: Math.random()*W, y: Math.random()*H, vx: (Math.random()-0.5)*0.35, vy: (Math.random()-0.5)*0.35, r: Math.random()*1.8+0.6 });
+function loop() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = accentHex;
+  pts.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0 || p.x > W) p.vx *= -1;
+    if (p.y < 0 || p.y > H) p.vy *= -1;
+    ctx.globalAlpha = 0.28;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+  });
+  requestAnimationFrame(loop);
+}
+loop();
+
+setCountry("russia");
+</script>
+</body>
+</html>
